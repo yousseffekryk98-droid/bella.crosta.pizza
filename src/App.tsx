@@ -22,6 +22,7 @@ interface Pizza {
   components: Partial<Record<IngredientId, number>>
   packagingCost: number
   overheadCost: number
+  image?: string
 }
 
 interface Ingredient {
@@ -342,7 +343,10 @@ function App() {
     description: '',
     badge: 'New',
     stock: '',
+    image: '',
   })
+  const [editingPizzaImage, setEditingPizzaImage] = useState<number | null>(null)
+  const [editingImagePreview, setEditingImagePreview] = useState('')
 
   const filteredMenu = useMemo(
     () => (currentFilter === 'all' ? menu : menu.filter((item) => item.category === currentFilter)),
@@ -658,6 +662,7 @@ function App() {
         components: {},
         packagingCost: 12,
         overheadCost: 8,
+        image: newMenuItem.image,
       },
     ])
 
@@ -669,6 +674,7 @@ function App() {
       description: '',
       badge: 'New',
       stock: '',
+      image: '',
     })
     showToast(`${name} added to menu`)
   }
@@ -681,6 +687,43 @@ function App() {
     setMenu((previous) => previous.filter((item) => item.id !== pizzaId))
     setCart((previous) => previous.filter((item) => item.id !== pizzaId))
     showToast(`${target.name} deleted from menu`)
+  }
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, isEdit = false) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = (event) => {
+      const imageData = event.target?.result as string
+      if (isEdit && editingPizzaImage !== null) {
+        setMenu((previous) =>
+          previous.map((pizza) =>
+            pizza.id === editingPizzaImage ? { ...pizza, image: imageData } : pizza,
+          ),
+        )
+        setEditingImagePreview('')
+        setEditingPizzaImage(null)
+        showToast('Image updated successfully')
+      } else {
+        setNewMenuItem((previous) => ({ ...previous, image: imageData }))
+        showToast('Image added to new item')
+      }
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const startEditImage = (pizzaId: number) => {
+    const pizza = menu.find((item) => item.id === pizzaId)
+    if (pizza?.image) {
+      setEditingImagePreview(pizza.image)
+    }
+    setEditingPizzaImage(pizzaId)
+  }
+
+  const cancelEditImage = () => {
+    setEditingPizzaImage(null)
+    setEditingImagePreview('')
   }
 
   const updatePizzaField = (
@@ -968,8 +1011,14 @@ function App() {
                 <div className="menu-grid">
                   {filteredMenu.map((pizza) => (
                     <div key={pizza.id} className={`pizza-card ${pizza.stock === 0 ? 'out-of-stock' : ''}`}>
-                      <div className="pizza-img-placeholder pizza-image-shell">
-                        <span className="pizza-icon">🍕</span>
+                      <div className="pizza-image-shell">
+                        {pizza.image ? (
+                          <img src={pizza.image} alt={pizza.name} className="pizza-img" />
+                        ) : (
+                          <div className="pizza-img-placeholder">
+                            <span className="pizza-icon">🍕</span>
+                          </div>
+                        )}
                         <span className="pizza-badge">{pizza.badge}</span>
                         {pizza.stock > 0 && pizza.stock < 5 && !isOrderingBlocked && (
                           <span className="stock-alert">Only {pizza.stock} left!</span>
@@ -1852,13 +1901,33 @@ function App() {
                         placeholder="Ingredients and description"
                       />
                     </div>
+                    <div className="form-row">
+                      <label className="form-label">Product Photo</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="file-input"
+                        onChange={(event) => handleImageUpload(event)}
+                      />
+                      {newMenuItem.image && (
+                        <div className="image-preview">
+                          <img src={newMenuItem.image} alt="Preview" className="preview-img" />
+                          <button
+                            className="action-btn danger"
+                            onClick={() => setNewMenuItem((previous) => ({ ...previous, image: '' }))}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      )}
+                    </div>
                     <button className="save-btn" onClick={addMenuItem}>
                       Add Item
                     </button>
                   </div>
 
                   <div className="settings-card">
-                    <div className="settings-section-title">📝 Menu Descriptions</div>
+                    <div className="settings-section-title">📝 Menu Descriptions & Photos</div>
                     {menu.map((pizza) => (
                       <div className="form-row" key={pizza.id}>
                         <label className="form-label">{pizza.name}</label>
@@ -1868,9 +1937,38 @@ function App() {
                           value={pizza.ingredients}
                           onChange={(event) => updatePizzaDescription(pizza.id, event.target.value)}
                         />
-                        <button className="action-btn danger" onClick={() => deleteMenuItem(pizza.id)}>
-                          Delete Item
-                        </button>
+                        {editingPizzaImage === pizza.id ? (
+                          <div className="image-edit-section">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="file-input"
+                              onChange={(event) => handleImageUpload(event, true)}
+                            />
+                            {editingImagePreview && (
+                              <div className="image-preview">
+                                <img src={editingImagePreview} alt="Preview" className="preview-img" />
+                              </div>
+                            )}
+                            {pizza.image && !editingImagePreview && (
+                              <div className="image-preview">
+                                <img src={pizza.image} alt={pizza.name} className="preview-img" />
+                              </div>
+                            )}
+                            <button className="action-btn" onClick={cancelEditImage}>
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="button-group">
+                            <button className="action-btn" onClick={() => startEditImage(pizza.id)}>
+                              📸 {pizza.image ? 'Change Photo' : 'Add Photo'}
+                            </button>
+                            <button className="action-btn danger" onClick={() => deleteMenuItem(pizza.id)}>
+                              Delete Item
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

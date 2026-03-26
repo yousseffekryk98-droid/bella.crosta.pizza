@@ -276,6 +276,13 @@ nav {
   justify-content: center;
 }
 
+.pizza-img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+}
+
 .pizza-icon {
   font-size: 4rem;
 }
@@ -1234,6 +1241,54 @@ th {
   color: var(--red);
   font-weight: 700;
   font-size: 15px;
+}
+
+/* Image Upload & Preview Styles */
+.file-input {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--cream-light);
+}
+
+.file-input:hover {
+  border-color: var(--red);
+  background: var(--red-light);
+}
+
+.image-preview {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--cream-light);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.preview-img {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 8px;
+  object-fit: contain;
+  margin-bottom: 10px;
+}
+
+.image-edit-section {
+  padding: 12px;
+  background: var(--red-light);
+  border-radius: 8px;
+  margin-top: 12px;
+}
+
+.button-group {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
 }
 
 .qty-ctrl {
